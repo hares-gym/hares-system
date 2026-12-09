@@ -49,3 +49,9 @@ begin
   end loop;
 end $$;
 alter publication supabase_realtime add table trainers, payments, clients, point_adjust, audit_log, app_settings;
+
+-- ログイン済みユーザーへのテーブル操作権限（RLSによる保護は引き続き有効）
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+alter default privileges in schema public
+  grant select, insert, update, delete on tables to authenticated;
