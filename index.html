@@ -3468,14 +3468,32 @@ function showGate(mode){
 }
 function hideGate(){ document.getElementById("cloud-gate").style.display = "none"; }
 
+/* 貼り付けられたURLを正規化：/rest/v1/ などの余分なパス・末尾スラッシュ・
+   プロトコル欠落を自動で取り除き、https://xxxxx.supabase.co の形に揃える */
+function normalizeSupabaseUrl(raw){
+  let s = String(raw || "").trim();
+  if(!s) return "";
+  s = s.replace(/^http:\/\//i, "https://");
+  if(!/^https:\/\//i.test(s)) s = "https://" + s.replace(/^\/+/, "");
+  try{
+    const u = new URL(s);
+    return "https://" + u.host;
+  }catch(e){
+    return s.split("/").slice(0,3).join("/");
+  }
+}
 async function gateSaveConfig(){
-  const url = document.getElementById("cfg-url").value.trim();
+  const url = normalizeSupabaseUrl(document.getElementById("cfg-url").value);
   const key = document.getElementById("cfg-key").value.trim();
-  if(!/^https:\/\/.+\.supabase\.co$/.test(url.replace(/\/+$/,""))){
+  if(!/^https:\/\/[a-z0-9-]+\.supabase\.(co|in|net)$/i.test(url)){
     cloudError("Project URL の形式が正しくありません（例：https://xxxxx.supabase.co）"); return;
   }
-  if(key.length < 30){ cloudError("anon public key を貼り付けてください"); return; }
+  if(key.length < 30){ cloudError("APIキー（anon public / Publishable key）を貼り付けてください"); return; }
   cloudError("");
+  document.getElementById("cfg-url").value = url;
+  /* 「このブラウザだけで使う」を選んでいた場合の記録を解除し、
+     次回以降の起動でもSupabaseに接続されるようにする */
+  try{ localStorage.removeItem("hares:local-mode"); }catch(e){}
   saveCloudConfig(url, key);
   const ok = await initCloud();
   if(ok) showGate("login");
